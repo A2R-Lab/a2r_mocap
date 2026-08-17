@@ -1,0 +1,14 @@
+[build-system]
+requires = ["scikit-build-core>=0.9", "pybind11>=2.11", "packaging>=24.2"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "a2r_mocap"
+version = "0.1.0"
+description = "NatNet rigid-body motion-capture client library"
+requires-python = ">=3.8"
+
+[tool.scikit-build]
+cmake.source-dir = "core"
+cmake.args = ["-DA2R_MOCAP_BUILD_PYTHON=ON"]
+wheel.packages = ["core/python/a2r_mocap"]

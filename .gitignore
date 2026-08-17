@@ -1,0 +1,14 @@
+build/
+install/
+log/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+Testing/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.idea/
+.vscode/

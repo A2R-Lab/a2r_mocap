@@ -153,7 +153,6 @@ a2r_mocap/
 │   │
 │   └── vendor/
 │       └── natnet/
-│           ├── LICENSE.txt
 │           ├── include/
 │           │   └── <required NatNet headers>
 │           └── lib/
@@ -1151,7 +1150,7 @@ Hardware tests are performed through the CLI, Python, and ROS interfaces. No fak
 1. Create the repository layout exactly as specified.
 2. Add the project license selected by A2R Lab; use MIT if the lab has no other preference.
 3. Add `THIRD_PARTY_NOTICES.md`.
-4. Vendor the required NatNet SDK 4.4 Linux x86-64 headers, library, and original license text.
+4. Vendor the required NatNet SDK 4.4 Linux x86-64 headers and library; preserve embedded notices and document the OptiTrack Plugins EULA URL in `THIRD_PARTY_NOTICES.md` (the official archive has no standalone license file).
 5. Add root `.gitignore` for CMake, colcon, Python, and editor outputs.
 6. Add minimal root README sections for purpose, scope, and build entry points.
 
