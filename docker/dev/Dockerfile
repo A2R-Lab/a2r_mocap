@@ -9,6 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
     git \
+    iproute2 \
+    iputils-ping \
     libeigen3-dev \
     pkg-config \
     python3-colcon-common-extensions \
