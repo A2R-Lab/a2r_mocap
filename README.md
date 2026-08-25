@@ -81,4 +81,6 @@ reconnect/discovery, calibration, transform graphs, MR. POP geometry, and
 planner/JSON logic. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for
 NatNet terms.
 
+Make sure your Motive has NatNet enabled in the settings, `Local Interface` set to the correct IP address for streaming, and the Z-Axis as the Up Axis.
+
 TODO: add individual-marker reception as a separate data type without changing the rigid-body API.
