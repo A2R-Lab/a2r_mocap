@@ -75,6 +75,14 @@ Frame transform_frame(
     for (RigidBody& rigid_body : transformed.rigid_bodies) {
         rigid_body.pose = transform_pose(rigid_body.pose, target_from_source);
     }
+    const Eigen::Quaterniond rotation = to_eigen(target_from_source.rotation);
+    const Eigen::Vector3d translation = to_eigen(target_from_source.translation);
+    for (Marker& marker : transformed.markers) {
+        marker.position = from_eigen(rotation * to_eigen(marker.position) + translation);
+    }
+    for (Vector3& marker : transformed.unlabeled_markers) {
+        marker = from_eigen(rotation * to_eigen(marker) + translation);
+    }
     return transformed;
 }
 

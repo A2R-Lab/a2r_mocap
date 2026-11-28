@@ -89,6 +89,26 @@ public:
                 source.MeanError});
         }
 
+        frame.markers.reserve(data.nLabeledMarkers > 0 ? static_cast<std::size_t>(data.nLabeledMarkers) : 0U);
+        for (int index = 0; index < data.nLabeledMarkers; ++index) {
+            const sMarker& source = data.LabeledMarkers[index];
+            int model_id = 0, member_id = 0;
+            NatNet_DecodeID(source.ID, &model_id, &member_id);
+            frame.markers.push_back({
+                static_cast<std::uint32_t>(source.ID), model_id, member_id,
+                {source.x, source.y, source.z}, source.size,
+                (source.params & 0x01) != 0, (source.params & 0x02) != 0,
+                (source.params & 0x04) != 0, (source.params & 0x10) != 0,
+                source.residual});
+        }
+        if (data.OtherMarkers != nullptr) {
+            frame.unlabeled_markers.reserve(data.nOtherMarkers > 0 ? static_cast<std::size_t>(data.nOtherMarkers) : 0U);
+            for (int index = 0; index < data.nOtherMarkers; ++index) {
+                const auto& marker = data.OtherMarkers[index];
+                frame.unlabeled_markers.push_back({marker[0], marker[1], marker[2]});
+            }
+        }
+
         {
             std::lock_guard<std::mutex> lock(frame_mutex);
             latest_frame = std::move(frame);
@@ -100,6 +120,7 @@ public:
     ClientConfig config;
     std::unique_ptr<NatNetClient> natnet_client;
     ServerInfo cached_server_info;
+    SceneDescription cached_scene;
     std::unordered_map<int, std::string> rigid_body_names;
     std::optional<Frame> latest_frame;
     std::uint64_t reception_sequence = 0;
@@ -165,11 +186,30 @@ void MocapClient::connect()
     }
 
     std::unordered_map<int, std::string> names;
+    SceneDescription scene;
     for (int index = 0; index < descriptions->nDataDescriptions; ++index) {
         const sDataDescription& description = descriptions->arrDataDescriptions[index];
         if (description.type == Descriptor_RigidBody && description.Data.RigidBodyDescription != nullptr) {
             const sRigidBodyDescription& rigid_body = *description.Data.RigidBodyDescription;
             names.emplace(rigid_body.ID, rigid_body.szName);
+            RigidBodyDefinition definition;
+            definition.id = rigid_body.ID;
+            definition.name = rigid_body.szName;
+            if (rigid_body.MarkerPositions != nullptr) {
+                for (int marker_index = 0; marker_index < rigid_body.nMarkers; ++marker_index) {
+                    const auto& p = rigid_body.MarkerPositions[marker_index];
+                    definition.markers.push_back({
+                        {p[0], p[1], p[2]},
+                        rigid_body.MarkerRequiredLabels ? rigid_body.MarkerRequiredLabels[marker_index] : 0,
+                        rigid_body.szMarkerNames && rigid_body.szMarkerNames[marker_index]
+                            ? rigid_body.szMarkerNames[marker_index] : ""});
+                }
+            }
+            scene.rigid_bodies.push_back(std::move(definition));
+        } else if (description.type == Descriptor_Camera && description.Data.CameraDescription != nullptr) {
+            const auto& camera = *description.Data.CameraDescription;
+            scene.cameras.push_back({camera.strName,
+                {{camera.x, camera.y, camera.z}, {camera.qx, camera.qy, camera.qz, camera.qw}}});
         }
     }
     NatNet_FreeDescriptions(descriptions);
@@ -183,6 +223,7 @@ void MocapClient::connect()
         version_from(client_version)};
     impl_->server_clock_frequency = server_description.HighResClockFrequency;
     impl_->rigid_body_names = std::move(names);
+    impl_->cached_scene = std::move(scene);
     {
         std::lock_guard<std::mutex> lock(impl_->frame_mutex);
         impl_->latest_frame.reset();
@@ -208,6 +249,7 @@ void MocapClient::disconnect() noexcept
     impl_->connected = false;
     impl_->server_clock_frequency = 0;
     impl_->cached_server_info = {};
+    impl_->cached_scene = {};
     impl_->rigid_body_names.clear();
     {
         std::lock_guard<std::mutex> lock(impl_->frame_mutex);
@@ -224,6 +266,14 @@ ServerInfo MocapClient::server_info() const
         throw std::runtime_error("MocapClient is not connected");
     }
     return impl_->cached_server_info;
+}
+
+SceneDescription MocapClient::scene_description() const
+{
+    if (!impl_->connected) {
+        throw std::runtime_error("MocapClient is not connected");
+    }
+    return impl_->cached_scene;
 }
 
 std::optional<Frame> MocapClient::latest_frame() const

@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Jammy's packaged pip is too old for current PEP 517 isolated builds.
-RUN python3 -m pip install --no-cache-dir "pip==24.3.1"
+RUN python3 -m pip install --no-cache-dir "pip==24.3.1" "viser==1.1.1"
 
 WORKDIR /workspace
 

@@ -48,7 +48,8 @@ if(A2R_MOCAP_BUILD_PYTHON)
     target_link_libraries(_a2r_mocap PRIVATE Eigen3::Eigen Threads::Threads natnet_sdk)
     set_target_properties(_a2r_mocap PROPERTIES INSTALL_RPATH "$ORIGIN")
     install(TARGETS _a2r_mocap LIBRARY DESTINATION a2r_mocap)
-    install(FILES python/a2r_mocap/__init__.py DESTINATION a2r_mocap)
+    install(DIRECTORY python/a2r_mocap/ DESTINATION a2r_mocap
+        FILES_MATCHING PATTERN "*.py")
     install(FILES vendor/natnet/lib/libNatNet.so DESTINATION a2r_mocap)
 else()
 install(TARGETS a2r_mocap a2r_mocap_print

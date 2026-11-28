@@ -80,3 +80,48 @@ test:
 # colcon build/install/log directories from the host checkout.
 clean:
 	-docker image rm $(IMAGE_NAME)
+
+# Optional Viser viewer; connection addresses are supplied only at runtime.
+MOCAP_SERVER ?=
+MOCAP_LOCAL ?=
+VISER_HOST ?= 127.0.0.1
+VISER_PORT ?= 8080
+VIEWER_PREFIX := /workspace/install/visualizer
+VIEWER_STAMP := $(PROJECT_ROOT)/install/visualizer/.installed
+VIEWER_INPUTS := $(PROJECT_ROOT)/pyproject.toml \
+	$(PROJECT_ROOT)/core/CMakeLists.txt \
+	$(PROJECT_ROOT)/core/python/bindings.cpp \
+	$(wildcard $(PROJECT_ROOT)/core/python/a2r_mocap/*.py) \
+	$(wildcard $(PROJECT_ROOT)/core/src/*.cpp) \
+	$(wildcard $(PROJECT_ROOT)/core/include/a2r_mocap/*.hpp) \
+	$(wildcard $(PROJECT_ROOT)/core/vendor/natnet/include/*.h) \
+	$(PROJECT_ROOT)/core/vendor/natnet/lib/libNatNet.so \
+	$(wildcard $(PROJECT_ROOT)/core/cmake/*.in) \
+	$(PROJECT_ROOT)/docker/dev/Dockerfile
+VIEWER_DOCKER = docker run --rm --init --network host \
+	--user "$(shell id -u):$(shell id -g)" \
+	--volume "$(PROJECT_ROOT):/workspace" --workdir /workspace
+VIEWER_COMMAND = $(VIEWER_DOCKER) --env PYTHONPATH="$(VIEWER_PREFIX)" \
+	$(IMAGE_NAME) python3 -m a2r_mocap.visualizer
+
+.PHONY: visualizer-install visualizer visualizer-demo visualizer-test
+
+$(VIEWER_STAMP): $(VIEWER_INPUTS)
+	$(VIEWER_DOCKER) $(IMAGE_NAME) python3 -m pip install --no-cache-dir \
+		--no-deps --upgrade --target "$(VIEWER_PREFIX)" .
+	touch "$@"
+
+visualizer-install: $(VIEWER_STAMP)
+
+visualizer: $(VIEWER_STAMP)
+	@test -n "$(MOCAP_SERVER)" || { echo "Set MOCAP_SERVER=<motive-ip>" >&2; exit 2; }
+	@test -n "$(MOCAP_LOCAL)" || { echo "Set MOCAP_LOCAL=<client-ip>" >&2; exit 2; }
+	$(VIEWER_COMMAND) --server "$(MOCAP_SERVER)" --local "$(MOCAP_LOCAL)" \
+		--host "$(VISER_HOST)" --port "$(VISER_PORT)"
+
+visualizer-demo: $(VIEWER_STAMP)
+	$(VIEWER_COMMAND) --demo --host "$(VISER_HOST)" --port "$(VISER_PORT)"
+
+visualizer-test: $(VIEWER_STAMP)
+	$(VIEWER_DOCKER) --env PYTHONPATH="$(VIEWER_PREFIX)" \
+		$(IMAGE_NAME) python3 -m unittest discover -s tests -v

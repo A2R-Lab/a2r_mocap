@@ -34,6 +34,7 @@ public:
 
     bool is_connected() const noexcept;
     ServerInfo server_info() const;
+    SceneDescription scene_description() const;
     std::optional<Frame> latest_frame() const;
     std::optional<Frame> wait_for_next_frame(std::chrono::milliseconds timeout);
 

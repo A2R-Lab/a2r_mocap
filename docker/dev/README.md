@@ -224,3 +224,27 @@ particular, it does not create:
 Those remain implementation-plan work. This Docker directory only provides a
 reproducible development and test environment so the absence of ROS 2 on a
 contributor's host is not an implementation blocker.
+
+## Viser visualizer
+
+The image includes the pinned optional Viser dependency. Install the current
+Python bindings into the bind-mounted checkout with:
+
+```bash
+make -C docker/dev visualizer-install
+```
+
+Launch the live viewer with caller-supplied network addresses:
+
+```bash
+make -C docker/dev visualizer \
+  MOCAP_SERVER="<motive-ip>" MOCAP_LOCAL="<local-client-ip>"
+```
+
+Or launch synthetic poses with `make -C docker/dev visualizer-demo`.
+Both targets start a disposable container using host networking without
+privileged mode. The browser binds to localhost; `VISER_HOST` and `VISER_PORT`
+override its bind address and requested port. The installed package lives in
+the ignored `install/visualizer` directory, so restarting a container does not
+lose it. Launch/test targets refresh the package when source files change. Dependencies
+and Python/native execution remain inside the container.

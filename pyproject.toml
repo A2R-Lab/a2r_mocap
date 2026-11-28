@@ -8,6 +8,12 @@ version = "0.1.0"
 description = "NatNet rigid-body motion-capture client library"
 requires-python = ">=3.8"
 
+[project.optional-dependencies]
+visualizer = ["viser==1.1.1"]
+
+[project.scripts]
+a2r-mocap-viewer = "a2r_mocap.visualizer:main"
+
 [tool.scikit-build]
 cmake.source-dir = "core"
 cmake.args = ["-DA2R_MOCAP_BUILD_PYTHON=ON"]

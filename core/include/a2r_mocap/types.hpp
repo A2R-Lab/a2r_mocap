@@ -30,6 +30,42 @@ struct RigidBody {
     double mean_error = 0.0;
 };
 
+struct Marker {
+    std::uint32_t id = 0;
+    int model_id = 0;
+    int member_id = 0;
+    Vector3 position;
+    double size = 0.0;
+    bool occluded = false;
+    bool point_cloud_solved = false;
+    bool model_filled = false;
+    bool unlabeled = false;
+    double residual = 0.0;
+};
+
+struct MarkerDefinition {
+    Vector3 position;  // Rigid-body-local marker position.
+    int required_label = 0;
+    std::string name;
+};
+
+struct RigidBodyDefinition {
+    int id = -1;
+    std::string name;
+    std::vector<MarkerDefinition> markers;
+};
+
+struct Camera {
+    std::string name;
+    Pose pose;
+};
+
+struct SceneDescription {
+    std::string reference_frame = "motive_world";
+    std::vector<RigidBodyDefinition> rigid_bodies;
+    std::vector<Camera> cameras;
+};
+
 struct FrameTiming {
     std::uint64_t frame_number = 0;
     std::chrono::steady_clock::time_point local_receive_time;
@@ -43,6 +79,8 @@ struct Frame {
     std::string reference_frame;
     FrameTiming timing;
     std::vector<RigidBody> rigid_bodies;
+    std::vector<Marker> markers;
+    std::vector<Vector3> unlabeled_markers;
 };
 
 struct ServerInfo {
